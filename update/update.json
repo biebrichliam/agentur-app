@@ -1,6 +1,6 @@
 {
-  "version": "1.6.1",
-  "datei": "agentur-app-1.6.1.paket",
-  "sha256": "4171bc7cd219c0974bb36ab6146d2e94224cb23b8abfe2359dea70c7af582dec",
+  "version": "1.6.2",
+  "datei": "agentur-app-1.6.2.paket",
+  "sha256": "fd1ed954f49bc6efc13a9b18f3b37a6ab972774bfde7f580e256980ceca8e52f",
   "node": "22.13.0"
 }

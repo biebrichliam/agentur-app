@@ -38,7 +38,10 @@ Kontaktwege, eigene Projekte für die Website, Zugänge (Freigabe, sperren, abme
 **Sicherung:** Täglich entsteht eine Kopie in `DATA_DIR/sicherungen`, sie bleibt sieben Tage. Zum Einspielen eine Sicherung als `einspielen.db` in `DATA_DIR` legen und neu starten.
 Die heruntergeladene Datei enthält auch den Schlüssel für Zwei-Faktor und passt deshalb auf jeden Server. Also sicher aufbewahren.
 
-**Handy und Ersatzcodes weg:** Leere Datei `rettung.txt` in `DATA_DIR` legen und neu starten. Im Protokoll steht dann eine Stunde lang gültig ein Link, mit dem
+**Handy oder Passwort weg:** Auf der Anmeldeseite lassen sich beide per E-Mail zurücksetzen, wenn der E-Mail-Versand eingerichtet ist. Wer das
+Postfach hat, kommt damit in die App. Das Postfach braucht deshalb selbst Zwei-Faktor.
+
+**Auch das Postfach weg:** Leere Datei `rettung.txt` in `DATA_DIR` legen und neu starten. Im Protokoll steht dann eine Stunde lang gültig ein Link, mit dem
 die Agentur Passwort und Zwei-Faktor neu festlegt. Die Datei wird dabei gelöscht.
 
 **Updates:** Das Windows-Programm sieht beim Start und alle vier Stunden nach, ob es unter der Update-Adresse (`windows/lauf.mjs`, `QUELLE`) eine neue Version gibt. Es lädt nur, es schickt keine Daten. Vor dem Wechsel entsteht eine Kopie der Datenbank (`data/sicherungen/vor-update-….db`). Startet eine neue Version nicht, läuft die alte weiter und die kaputte wird gesperrt.

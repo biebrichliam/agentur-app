@@ -15,6 +15,7 @@ import * as sec from './security.js';
 const ROOT = join(import.meta.dirname, '..');
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.json': 'application/json' };
 const DAY = 864e5, SESSION = 14 * DAY;
+const OHNE_2FA = { totp: null, totp_on: 0, totp_last: 0, recovery: '[]' };
 class Fail extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 const fail = (c, m) => { throw new Fail(c, m); };
 const str = (v, max = 500, need) => { const s = typeof v === 'string' ? v.trim().slice(0, max) : ''; if (need && !s) fail(400, `Bitte ausfüllen: ${need}`); return s; };
@@ -46,8 +47,11 @@ export function createApp({ env = {}, dir = env.DATA_DIR || join(ROOT, 'data'), 
   const zettel = dir === ':memory:' ? [] : ['rettung.txt', 'rettung.txt.txt', 'rettung'].map((f) => join(dir, f)).filter((f) => existsSync(f) && statSync(f).isFile()); // Windows blendet Endungen gern aus
   if (zettel.length) {
     zettel.forEach((f) => rmSync(f)); const u = db.get("SELECT * FROM users WHERE role='agency' ORDER BY id");
-    if (u) { db.tx(() => { db.update('users', u.id, { totp: null, totp_on: 0, totp_last: 0, recovery: '[]', locked: 0 }); db.run('DELETE FROM sessions WHERE user_id=?', u.id); }); rettung = sec.token(); db.insert('invites', { hash: sec.sha(rettung), kind: 'reset', email: u.email, user_id: u.id, expires: Date.now() + 36e5 }); }
+    if (u) { db.tx(() => { db.update('users', u.id, { ...OHNE_2FA, locked: 0 }); db.run('DELETE FROM sessions WHERE user_id=?', u.id); }); rettung = sec.token(); db.insert('invites', { hash: sec.sha(rettung), kind: 'reset', email: u.email, user_id: u.id, expires: Date.now() + 36e5 }); }
   }
+  const hierOeffnen = testLokal ? '\n\nÖffne den Link an dem Computer, auf dem die App läuft. Auf dem Handy geht er nicht.' : '';
+  // Ohne feste Adresse könnte jemand über eine gefälschte Anfrage bestimmen, wohin der Link in der E-Mail führt.
+  const mailBasis = (c) => (env.PUBLIC_URL || /^http:\/\/localhost(:\d+)?$/.test(c.base) ? c.base : fail(400, 'Auf dem Server fehlt noch die Adresse der App (PUBLIC_URL). Vorher gehen keine Links raus.'));
   const agencyName = () => db.setting('agency_name') || env.AGENCY_NAME || '[NAME]';
   schluesselUebernehmen(db, secret); demoQuellen(db);
   const note = notifier(db, env, secret, agencyName), limit = sec.limiter(), sicherung = sicherungen(db, dir);
@@ -192,30 +196,47 @@ export function createApp({ env = {}, dir = env.DATA_DIR || join(ROOT, 'data'), 
     startSession(c, c.user, true);
     return { codes };
   }, 'half');
+  // Handy weg: Der Link geht an die E-Mail des Zugangs. Wer ihn benutzt, braucht zusätzlich das Passwort.
+  on('POST', '/2fa/forgot', async (c) => {
+    const u = c.user, basis = mailBasis(c); if (!u.totp_on) fail(409, 'Zwei-Faktor ist nicht eingerichtet.');
+    if (!note.mailReady) fail(400, 'Der E-Mail-Versand ist noch nicht eingerichtet.');
+    if (!limit('h:' + u.id, 3, 36e5)) fail(429, 'Du hast schon mehrere E-Mails bekommen. Bitte warte eine Stunde.');
+    db.run("DELETE FROM invites WHERE kind='mfa' AND user_id=?", u.id);
+    const t = invite({ kind: 'mfa', email: u.email, user_id: u.id, expires: Date.now() + 36e5 });
+    if (!(await note.mail(u.email, 'Zwei-Faktor zurücksetzen', `Hallo,\n\nhier kannst du Zwei-Faktor zurücksetzen und danach mit deinem neuen Handy einrichten (1 Stunde gültig):\n${basis}/app/#link/${t}${hierOeffnen}\n\nWenn du das nicht warst, kennt jemand dein Passwort. Ändere es dann bitte sofort.`))) fail(502, 'Die E-Mail ging nicht raus. Bitte versuch es später noch einmal.');
+    return { an: u.email };
+  }, 'half');
   on('POST', '/2fa/skip', (c) => {
     if (!testLokal || c.user.totp_on) fail(403, 'Zwei-Faktor ist hier Pflicht.');
     startSession(c, c.user, true); return { next: 'app' };
   }, 'half');
   on('POST', '/logout', (c) => { if (c.sid) db.run('DELETE FROM sessions WHERE hash=?', sec.sha(c.sid)); cookie(c, '', 0); return {}; }, 'public');
   on('POST', '/forgot', async (c) => {
+    const basis = mailBasis(c);
     const u = db.get('SELECT * FROM users WHERE email=?', str(c.body.email, 200));
     if (u && limit('f:' + u.id, 3, 36e5)) {
       const t = invite({ kind: 'reset', email: u.email, user_id: u.id, expires: Date.now() + 36e5 });
-      note.mail(u.email, 'Neues Passwort festlegen', `Hallo,\n\nhier kannst du ein neues Passwort festlegen (1 Stunde gültig):\n${c.base}/app/#link/${t}\n\nWenn du das nicht warst, ignoriere diese E-Mail.`);
+      note.mail(u.email, 'Neues Passwort festlegen', `Hallo,\n\nhier kannst du ein neues Passwort festlegen (1 Stunde gültig):\n${basis}/app/#link/${t}${hierOeffnen}${u.totp_on ? '\n\nIst auch dein Handy weg? Auf der Seite kannst du Zwei-Faktor gleich mit zurücksetzen.' : ''}\n\nWenn du das nicht warst, ignoriere diese E-Mail.`);
     }
     return { mailReady: note.mailReady };
   }, 'public');
-  on('GET', '/link/:t', (c) => { const i = getInvite(c.p.t); return { kind: i.kind, email: i.email, agency: agencyName() }; }, 'public');
+  on('GET', '/link/:t', (c) => { const i = getInvite(c.p.t); return { kind: i.kind, email: i.email, agency: agencyName(), totp: !!(i.user_id && db.get('SELECT totp_on FROM users WHERE id=?', i.user_id)?.totp_on) }; }, 'public');
   on('POST', '/link/:t', async (c) => {
-    const i = getInvite(c.p.t); if (i.user_id && db.get('SELECT locked FROM users WHERE id=?', i.user_id)?.locked) fail(403, 'Dieser Zugang ist gesperrt. Bitte melde dich bei deiner Agentur.');
-    if (!bereich() && (i.kind === 'invite' || db.get('SELECT role FROM users WHERE id=?', i.user_id)?.role === 'customer')) fail(403, ZU);
-    const pw = await sec.hashPw(password(c.body.password)), name = i.kind === 'invite' ? str(c.body.name, 100, 'Dein Name') : '';
+    const i = getInvite(c.p.t), wer = i.user_id && db.get('SELECT * FROM users WHERE id=?', i.user_id); if (wer?.locked) fail(403, 'Dieser Zugang ist gesperrt. Bitte melde dich bei deiner Agentur.');
+    if (!bereich() && (i.kind === 'invite' || wer?.role === 'customer')) fail(403, ZU);
+    if (i.kind === 'mfa') {
+      if (!limit('p:' + wer.id, 8, 9e5)) fail(429, 'Zu viele Versuche. Bitte warte 15 Minuten.');
+      if (!(await sec.checkPw(str(c.body.password, 200), wer.pw))) fail(400, 'Das Passwort stimmt nicht.');
+    }
+    const ohne = !!wer?.totp_on && (i.kind === 'mfa' || !!c.body.handy);
+    const pw = i.kind === 'mfa' ? wer.pw : await sec.hashPw(password(c.body.password)), name = i.kind === 'invite' ? str(c.body.name, 100, 'Dein Name') : '';
     const u = db.tx(() => {
       if (!db.run('DELETE FROM invites WHERE hash=?', i.hash).changes) fail(404, 'Dieser Link wurde schon benutzt.');
-      if (i.kind === 'reset') { db.update('users', i.user_id, { pw }); db.run('DELETE FROM sessions WHERE user_id=?', i.user_id); return db.get('SELECT * FROM users WHERE id=?', i.user_id); }
+      if (wer) { db.update('users', wer.id, { pw, ...(ohne && OHNE_2FA) }); for (const t of ['sessions', 'invites']) db.run(`DELETE FROM ${t} WHERE user_id=?`, wer.id); return db.get('SELECT * FROM users WHERE id=?', i.user_id); }
       if (db.get('SELECT id FROM users WHERE email=?', i.email)) fail(409, 'Für diese E-Mail gibt es schon einen Zugang.');
       return db.get('SELECT * FROM users WHERE id=?', db.insert('users', { email: i.email, name, role: 'customer', customer_id: i.customer_id, pw, created: now() }));
     });
+    if (ohne) note.mail(u.email, 'Zwei-Faktor wurde zurückgesetzt', `Hallo,\n\nZwei-Faktor für deinen Zugang bei ${agencyName()} wurde gerade zurückgesetzt. Alle Geräte sind abgemeldet.\n\nWarst du das nicht? Dann ändere sofort das Passwort deines E-Mail-Postfachs und danach dein Passwort in der App.`);
     const needs = u.role === 'agency' || u.totp_on;
     startSession(c, u, !needs);
     return { next: !needs ? 'app' : u.totp_on ? '2fa' : '2fa-setup' };
@@ -224,7 +245,7 @@ export function createApp({ env = {}, dir = env.DATA_DIR || join(ROOT, 'data'), 
   on('GET', '/me', (c) => {
     if (!hasAgency()) return { state: 'setup', agency: agencyName() };
     if (!c.user) return { state: 'login', agency: agencyName(), app: bereich() === 'app' };
-    if (!c.session.mfa) return { state: c.user.totp_on ? '2fa' : '2fa-setup', agency: agencyName(), skip: testLokal };
+    if (!c.session.mfa) return { state: c.user.totp_on ? '2fa' : '2fa-setup', agency: agencyName(), skip: testLokal, role: c.user.role, mailReady: note.mailReady };
     const cu = c.who.customer_id && db.get('SELECT id,name,color,logo FROM customers WHERE id=?', c.who.customer_id);
     return { state: 'app', version: VERSION, app: c.user.role === 'agency' || bereich() === 'app', role: c.who.role, viewing: !!c.viewing, name: c.user.name, email: c.user.email, agency: agencyName(), prefs: JSON.parse(c.user.prefs), customer: cu || null,
       totp: !!c.user.totp_on, pushKey: note.pushKey, mailReady: note.mailReady, demo: c.who.role === 'agency' && !!db.get('SELECT id FROM customers WHERE demo=1') };
@@ -234,7 +255,7 @@ export function createApp({ env = {}, dir = env.DATA_DIR || join(ROOT, 'data'), 
     if ('accent' in b) p.accent = color(b.accent);
     if ('theme' in b) p.theme = ['hell', 'dunkel', 'auto'].includes(b.theme) ? b.theme : 'auto';
     for (const k of ['mails', 'bericht']) if (k in b) p[k] = !!b[k];
-    db.update('users', c.user.id, { prefs: JSON.stringify(p) });
+    db.update('users', c.user.id, { prefs: JSON.stringify(p), ...('name' in b && { name: str(b.name, 100, 'Dein Name') }) });
     return p;
   }, 'any');
   on('POST', '/password', async (c) => {

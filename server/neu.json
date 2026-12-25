@@ -1,1 +1,1 @@
-{ "version": "1.6.1", "punkte": ["Zwei-Faktor: Der Eintrag auf deinem Handy bleibt gültig, auch wenn du die Einrichtung erst später abschließt.", "Stimmt ein Code nicht, sagt dir die App jetzt genauer, was du tun kannst."] }
+{ "version": "1.6.2", "punkte": ["Dein Name steht jetzt oben links. Ändern kannst du ihn unter Einstellungen.", "Handy weg? Zwei-Faktor lässt sich per E-Mail zurücksetzen, zusammen mit dem Passwort oder allein.", "Auch deine Kunden können Zwei-Faktor einschalten."] }
