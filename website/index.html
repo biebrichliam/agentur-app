@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>[NAME] – Websites für kleine Unternehmen</title>
+<meta name="description" content="[NAME] gestaltet, baut und betreut Websites für kleine Unternehmen. Schick deine Anfrage in drei kurzen Schritten.">
+<meta name="theme-color" content="#0b1512">
+<!--kopfdaten-->
+<link rel="icon" href="/app/icon-192.png">
+<link rel="preload" href="/vendor/archivo-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script src="/start.js"></script>
+</head>
+<body>
+<a class="sprung" href="#inhalt">Zum Inhalt springen</a>
+<div class="licht" aria-hidden="true"></div>
+
+<header class="oben"><div class="leiste">
+  <a class="logo" href="#start">[NAME]</a>
+  <nav class="wege" aria-label="Abschnitte"><a href="#arbeiten">Arbeiten</a><a href="#betreuung">Betreuung</a><a href="#ablauf">Ablauf</a><a href="#pakete">Pakete</a></nav>
+  <div class="rechts"><a class="knopf klein" href="#anfrage">Projekt anfragen</a><button class="striche" id="menueknopf" aria-haspopup="dialog" aria-controls="menue" aria-expanded="false"><span>Menü</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.500h18M3 12h18M3 17.500h18"/></svg></button></div>
+</div></header>
+
+<dialog id="menue" aria-label="Menü">
+  <div class="m-kopf"><span class="logo">[NAME]</span><button class="striche" id="menuezu"><span>Schließen</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+  <div class="m-inhalt">
+    <nav class="m-wege" aria-label="Menü"><a href="#arbeiten">Arbeiten</a><a href="#betreuung">Betreuung</a><a href="#ablauf">Ablauf</a><a href="#pakete">Pakete</a><a href="#anfrage">Projekt anfragen</a></nav>
+    <div class="m-seite">
+      <!--kontakt--><section><h2>Direkt erreichen</h2><!--kanaele--><!--nurdu--><p class="nurdu">Die leeren Felder siehst nur du. Besucher sehen nur, was du eingetragen hast.</p><!--/nurdu--></section><!--/kontakt-->
+      <!--bereich--><section><h2>Für Kunden</h2><div class="knoepfe"><a class="knopf hell" href="/app/">Im Browser anmelden</a><!--app--><a class="knopf hell" href="/app/#holen">App holen</a><!--/app--></div></section><!--/bereich-->
+      <!--agentur--><section><h2>Für dich</h2><div class="knoepfe"><a class="knopf hell" href="/app/">Zu deinem Dashboard</a></div></section><!--/agentur-->
+      <section><h2>Farbe der Seite</h2><div class="farben"><div class="punkte" role="group" aria-label="Farbe der Seite"></div><label class="eigene">Eigene<input type="color" id="eigene" value="#22b38a"></label></div></section>
+    </div>
+  </div>
+</dialog>
+
+<main id="inhalt">
+<div class="auftakt">
+<section class="hero" id="start"><div class="w">
+  <h1>Websites für kleine Unternehmen</h1>
+  <div class="hero-zeile"><p>Ich gestalte, baue und betreue deine Website. Du sprichst immer direkt mit mir und änderst Preise und Texte später selbst.</p><div class="knoepfe"><a class="knopf gross" href="#anfrage">Projekt anfragen</a><a class="knopf hell gross" href="#arbeiten">Arbeiten ansehen</a></div></div>
+  <div class="glas fenster" id="fenster">
+    <div class="f-kopf"><span class="ampel" aria-hidden="true"><i></i><i></i><i></i></span><div class="reiter" role="tablist" aria-label="Beispiel-Websites"><button role="tab" id="r-moebel" aria-controls="s-moebel" aria-selected="true">Möbelladen</button><button role="tab" id="r-blumen" aria-controls="s-blumen" aria-selected="false" tabindex="-1">Blumenladen</button><button role="tab" id="r-barbier" aria-controls="s-barbier" aria-selected="false" tabindex="-1">Barbier</button></div></div>
+    <div class="f-zeile"><span class="adresse">Beispiel: <span id="adresse">moebelladen</span></span><span class="f-farbe">Welche Farbe passt zu dir?</span><div class="punkte" role="group" aria-label="Farbe der Seite"></div></div>
+    <div class="f-buehne">
+      <div class="site moebel" role="tabpanel" id="s-moebel" aria-labelledby="r-moebel" tabindex="0">
+        <img class="st voll" src="/img/sofa.webp" alt="Dunkelgrünes Samtsofa vor einer hellen Wand" width="1800" height="1200" fetchpriority="high">
+        <div class="st s-nav"><b>Beispielhaus</b><span>Sofas</span><span>Sessel</span><span>Stoffe</span><span>Laden</span></div>
+        <div class="st s-titel">Sofas, die bleiben.</div>
+        <img class="st voll" src="/img/sofa-vorn.webp" alt="" width="1800" height="1200">
+        <div class="st s-karte raum"><img src="/img/wohnraum.webp" alt="" width="900" height="675"><b>Räume ansehen</b></div>
+        <div class="st s-karte stoff"><b>Stoff wählen</b><span class="stoffe"><i style="background:#1f4a3f"></i><i style="background:#c9a27c"></i><i style="background:#8c3b2e"></i><i style="background:#2c3142"></i></span><em>Probe bestellen</em></div>
+      </div>
+      <div class="site blumen" role="tabpanel" id="s-blumen" aria-labelledby="r-blumen" tabindex="0" hidden>
+        <img class="st strauss" data-src="/img/blumen.webp" alt="Bunter Strauß in Herzform, gehalten von zwei Händen" width="1200" height="1200">
+        <div class="st s-nav"><b>Blumen Beispiel</b><span>Sträuße</span><span>Hochzeit</span><span>Laden</span></div>
+        <div class="st s-titel">Sag es mit Blumen.</div>
+        <div class="st s-text"><p>Frisch gebunden und noch am selben Tag bei dir.</p><em>Strauß bestellen</em></div>
+      </div>
+      <div class="site barbier" role="tabpanel" id="s-barbier" aria-labelledby="r-barbier" tabindex="0" hidden>
+        <img class="st voll" data-src="/img/barbier.webp" alt="Barbierladen mit Ledersesseln vor einer Backsteinwand" width="1700" height="1129">
+        <div class="st s-nav"><b>Barbier Beispiel</b><span>Preise</span><span>Team</span><span>Termine</span></div>
+        <div class="st s-titel">Haare. Bart. Fertig.</div>
+        <div class="st s-karte termin"><b>Termin aussuchen</b><span class="zeiten"><i>14:30</i><i class="an">15:15</i><i>17:00</i></span><em>Termin buchen</em></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<div class="blatt">
+<section class="arbeiten" id="arbeiten"><div class="w">
+<!--werke-->
+  <div class="kopf"><h2>So kann deine Website aussehen</h2><p>Drei Entwürfe mit erfundenen Firmen. Hier stehen später echte Kundenprojekte.</p></div>
+  <div class="werke">
+  <article class="werk"><div class="rahmen"><div class="mini baecker">
+      <img src="/img/brot.webp" alt="" loading="lazy"><div class="b-nav"><b>Beispiel-Bäckerei</b><span>Brote</span><span>Laden</span><span>Vorbestellen</span></div>
+      <div class="b-titel">Brot, das Zeit hatte.</div><div class="b-fuss"><span>Heute bis 18 Uhr geöffnet</span><em>Brot vorbestellen</em></div>
+    </div></div><div class="werk-text"><h3>Bäckerei</h3><p>Öffnungszeiten sofort sichtbar, Brot vorbestellen mit einem Klick.</p></div></article>
+  <article class="werk"><div class="rahmen"><div class="mini schreiner">
+      <div class="s-links"><b>Beispiel-Schreinerei</b><div class="t">Möbel nach Maß.</div><p>Vom Aufmaß bis zum Einbau aus einer Werkstatt.</p><em>Aufmaß anfragen</em></div>
+      <img src="/img/schreiner.webp" alt="" loading="lazy"><img class="klein" src="/img/schrank.webp" alt="" loading="lazy">
+    </div></div><div class="werk-text"><h3>Schreinerei</h3><p>Echte Werkstattbilder und eine Anfrage, die gleich alle Maße abfragt.</p></div></article>
+  <article class="werk"><div class="rahmen"><div class="mini keramik">
+      <div class="k-nav"><b>Beispiel-Keramik</b><span>Warenkorb</span></div><div class="k-gross"><img src="/img/becher.webp" alt="" loading="lazy"><div>Aus Ton, von Hand.</div></div>
+      <figure><img src="/img/teller.webp" alt="" loading="lazy"><figcaption>Teller <b>00 €</b></figcaption></figure><figure><img src="/img/haende.webp" alt="" loading="lazy"><figcaption>Kurse <b>00 €</b></figcaption></figure>
+    </div></div><div class="werk-text"><h3>Keramik-Shop</h3><p>Produkte, Kurse und Bezahlung an einem Ort.</p></div></article>
+  </div>
+<!--/werke-->
+</div></section>
+
+<section class="vergleich" aria-labelledby="vt"><div class="w">
+  <div class="kopf"><h2 id="vt">Zieh von alt nach neu</h2><p>Gleiche Töpferei, gleicher Inhalt, neue Website. Auch das ist ein Beispiel.</p></div>
+  <div class="regler" id="regler">
+    <div class="seite neu" aria-hidden="true"><img src="/img/haende.webp" alt="" loading="lazy"><div class="n-nav"><b>Beispiel-Töpferei</b><span>Kurse</span><span>Werkstatt</span><span>Kontakt</span></div><div class="n-text"><div class="t">Heute mal mit den Händen denken.</div><em>Kurs aussuchen</em></div></div>
+    <div class="seite alt" aria-hidden="true"><div class="a-innen"><div class="a-titel">*** Beispiel-Töpferei ***</div><div class="a-lauf">Herzlich Willkommen auf unserer Homepage!!!</div><table><tr><td><u>Startseite</u><br><u>Über uns</u><br><u>Kurse</u><br><u>Gästebuch</u><br><u>Links</u></td><td><img src="/img/haende.webp" alt="" loading="lazy"><p>Wir bieten Töpferkurse an. Für weitere Informationen rufen Sie uns bitte an oder senden Sie uns ein Fax.</p><p><u>Hier klicken</u></p></td></tr></table><small>Optimiert für 800 x 600 Pixel</small></div></div>
+    <span class="schild l" aria-hidden="true">Vorher</span><span class="schild r" aria-hidden="true">Nachher</span>
+    <input type="range" min="0" max="100" value="50" aria-label="Vorher und nachher vergleichen" aria-valuetext="Zur Hälfte alt, zur Hälfte neu"><i class="griff" aria-hidden="true"></i>
+  </div>
+</div></section>
+</div>
+</div>
+
+<section class="betreuung" id="betreuung"><div class="w">
+  <div class="zweier">
+    <div class="b-text"><h2>Neuer Preis? Änderst du selbst.</h2><p>Zu deiner Website gehört ein einfaches Dashboard. Probier es aus: Ändere einen Preis und schau auf das Handy.</p>
+      <form class="glas dash" id="preisform"><b class="d-titel">Preise</b><label>Croissant<input id="preis" value="2,10 €" maxlength="10" autocomplete="off"></label><label>Krustenbrot<input id="preis2" value="5,40 €" maxlength="10" autocomplete="off"></label><button class="knopf">Veröffentlichen</button><p id="live" role="status">Das Handy zeigt deine Website.</p></form>
+    </div>
+    <div class="handy"><div class="h-schirm"><div class="h-foto"><img src="/img/croissant.webp" alt="Croissants, frisch gezuckert" loading="lazy" width="1200" height="800"><b>Frisch aus dem Ofen</b></div><dl><div><dt>Croissant</dt><dd id="z1">2,10 €</dd></div><div><dt>Krustenbrot</dt><dd id="z2">5,40 €</dd></div><div><dt>Heute offen bis</dt><dd>18 Uhr</dd></div></dl><span class="h-knopf" aria-hidden="true">Brot vorbestellen</span></div></div>
+  </div>
+  <ul class="kann"><li><b>Inhalte ändern</b>Texte, Bilder, Preise und Öffnungszeiten.</li><li><b>Besucher sehen</b>Wie viele da waren und wie viele gerade online sind.</li><li><b>Anfragen beantworten</b>Alles an einem Ort, auf Wunsch mit Mitteilung.</li><li><b>Wünsche schicken</b>Foto anhängen, kurz beschreiben, den Rest mache ich.</li></ul>
+</div></section>
+
+<!--bereich-->
+<section class="zugang" id="kundenbereich"><div class="w">
+  <div class="kopf"><h2>Dein Dashboard ist schon da</h2><p>Kunden melden sich einfach im Browser an.<!--app--> Wer mag, holt sich die App auf Handy und Computer.<!--/app--> Die Zahlen im Bild sind Beispiele.</p><div class="knoepfe"><a class="knopf gross" href="/app/">Im Browser anmelden</a><!--app--><a class="knopf hell gross" href="/app/#holen">App holen</a><!--/app--></div></div>
+  <div class="schirme"><img class="gross" src="/img/dashboard.webp" alt="Das Dashboard am Computer mit Besuchern, Anfragen und Website-Status, gefüllt mit Beispieldaten" loading="lazy" width="1440" height="900"><img class="klein" src="/img/dashboard-handy.webp" alt="Dasselbe Dashboard auf dem Handy" loading="lazy" width="780" height="1688"></div>
+</div></section>
+<!--/bereich-->
+
+<div class="blatt">
+<section class="ablauf" id="ablauf"><div class="w">
+  <div class="kopf"><h2>Fünf Schritte bis zu deiner Website</h2><p>Du weißt immer, was gerade passiert und was ich von dir brauche.</p></div>
+  <ol class="schritte">
+    <li><h3>Gespräch</h3><p>Du erzählst mir von deinem Betrieb und was die Website können soll.</p><span>Von dir: ein Anruf</span></li>
+    <li><h3>Design</h3><p>Du siehst deinen Entwurf und sagst, was dir gefällt und was nicht.</p><span>Von dir: Logo und Bilder</span></li>
+    <li><h3>Bau</h3><p>Ich setze den Entwurf um, für Handy, Tablet und Computer.</p><span>Von dir: Texte prüfen</span></li>
+    <li><h3>Start</h3><p>Wir gehen alles gemeinsam durch, dann ist deine Website online.</p><span>Von dir: dein Okay</span></li>
+    <li><h3>Betreuung</h3><p>Ich halte sie aktuell. Kleine Änderungen machst du selbst.</p><span>Von dir: nur, was sich ändert</span></li>
+  </ol>
+</div></section>
+
+<section class="pakete" id="pakete"><div class="w">
+  <div class="kopf"><h2>Drei Pakete zur Auswahl</h2><!--offen--><p>Die Preise sind Platzhalter und werden vor dem Start eingetragen.</p><!--/offen--></div>
+  <div class="paketreihe">
+    <article><h3>Starter</h3><p>Für alle, die gefunden werden wollen.</p><div class="preis"><span>ab</span> <mark data-a="preis_start">[PREIS]</mark> €</div><ul><li>Eine Seite mit allem Wichtigen</li><li>Kontaktformular</li><li>Handy, Tablet und Computer</li></ul><a class="knopf zart" href="#anfrage" data-paket="Starter">Starter anfragen</a></article>
+    <article class="mitte"><h3>Business</h3><p>Für Betriebe mit mehreren Leistungen.</p><div class="preis"><span>ab</span> <mark data-a="preis_business">[PREIS]</mark> €</div><ul><li>Mehrere Unterseiten</li><li>Inhalte im Dashboard selbst ändern</li><li>Besucherzahlen live, ohne Cookies</li></ul><a class="knopf" href="#anfrage" data-paket="Business">Business anfragen</a></article>
+    <article><h3>Premium/Shop</h3><p>Für große Websites und Online-Shops.</p><div class="preis"><span>ab</span> <mark data-a="preis_shop">[PREIS]</mark> €</div><ul><li>Produkte und Warenkorb</li><li>Bezahlung im Netz</li><li>Alles aus dem Business-Paket</li></ul><a class="knopf zart" href="#anfrage" data-paket="Premium/Shop">Premium/Shop anfragen</a></article>
+    <article class="dazu"><div><h3>Website-Betreuung</h3><p>Dazu, wenn ich mich danach weiter kümmern soll.</p></div><ul><li>Ich halte deine Website aktuell</li><li>Du schickst Wünsche, ich setze sie um</li><li>Jeden Monat ein Bericht mit Besuchern und Anfragen</li></ul><div class="dazu-preis"><div class="preis"><mark data-a="preis_betreuung">[PREIS]</mark> € <span>im Monat</span></div><a class="knopf zart" href="#anfrage" data-paket="Website-Betreuung">Betreuung anfragen</a></div></article>
+  </div>
+  <!--steuer-->
+</div></section>
+</div>
+
+<section class="anfrage" id="anfrage"><div class="w zweier">
+  <div class="a-text"><h2>Erzähl mir von deinem Projekt</h2><p>Drei kurze Schritte. Deine Anfrage landet direkt bei mir.</p>
+    <!--kontakt--><div class="direkt" id="kontakt"><h3>Oder schreib mir direkt</h3><!--kanaele--><!--nurdu--><p class="nurdu">Die leeren Felder siehst nur du. Besucher sehen nur, was du eingetragen hast.</p><!--/nurdu--></div><!--/kontakt-->
+  </div>
+  <form class="glas dicht" id="formular" novalidate>
+    <div class="fortschritt" aria-hidden="true"><i></i><i></i><i></i></div><p id="stand" aria-live="polite">Schritt 1 von 3</p>
+    <fieldset><legend>Was brauchst du?</legend><div class="wahl"><label><input type="radio" name="art" value="Neue Website" required><span>Neue Website</span></label><label><input type="radio" name="art" value="Website erneuern"><span>Website erneuern</span></label><label><input type="radio" name="art" value="Online-Shop"><span>Online-Shop</span></label><label><input type="radio" name="art" value="Betreuung"><span>Betreuung</span></label></div></fieldset>
+    <fieldset><legend>Worum geht es?</legend><label>Dein Betrieb und dein Wunsch<textarea name="message" rows="4" required></textarea></label><label>Paket (falls du schon eins im Kopf hast)<select name="paket"><option>Weiß ich noch nicht</option><option>Starter</option><option>Business</option><option>Premium/Shop</option><option>Website-Betreuung</option></select></label></fieldset>
+    <fieldset><legend>Wie erreiche ich dich?</legend><label>Name<input name="name" autocomplete="name" required></label><label>E-Mail<input name="email" type="email" autocomplete="email" required></label><label>Telefon (freiwillig)<input name="phone" type="tel" autocomplete="tel"></label><label class="falle" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label><p class="hinweis">Ich nutze deine Angaben nur, um dir zu antworten. Mehr dazu im <a href="/datenschutz">Datenschutz</a>.</p></fieldset>
+    <p class="fehler" role="alert"></p><div class="knoepfe"><button type="button" class="knopf hell" id="zurueck">Zurück</button><button class="knopf" id="weiter">Weiter</button></div>
+  </form>
+</div></section>
+</main>
+
+<footer><div class="w"><b class="logo">[NAME]</b><nav aria-label="Fußzeile"><a href="#arbeiten">Arbeiten</a><a href="#pakete">Pakete</a><a href="#anfrage">Kontakt</a><!--bereich--><a href="/app/">Anmelden</a><!--/bereich--><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a></nav></div></footer>
+<script defer src="/app/glas.js"></script><script defer src="/vendor/gsap.min.js"></script><script defer src="/vendor/ScrollTrigger.min.js"></script><script defer src="/vendor/lenis.min.js"></script><script defer src="/site.js"></script>
+</body>
+</html>

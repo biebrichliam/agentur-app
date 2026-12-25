@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>[NAME] App</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d1613">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="/app/icon-192.png">
+<link rel="apple-touch-icon" href="/app/icon-180.png">
+<link rel="stylesheet" href="/app/app.css">
+</head>
+<body>
+<div class="licht" aria-hidden="true"><i></i><i></i><i></i></div>
+<div id="app"><p class="laden" role="status">Wird geladen …</p></div>
+<dialog id="dialog" aria-labelledby="dtitel"></dialog>
+<div id="toast" role="status" aria-live="polite" popover="manual"></div>
+<noscript><p class="laden">Bitte schalte JavaScript ein, um die App zu nutzen.</p></noscript>
+<script src="/app/glas.js"></script>
+<script type="module" src="/app/app.js"></script>
+</body>
+</html>
