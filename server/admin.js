@@ -145,7 +145,8 @@ export function adminRoutes({ on, db, env, dir, secret, note, limit, fail, str, 
     if (!/^[a-z0-9.-]+$/i.test(host)) fail(400, 'Der Postausgangsserver stimmt nicht ganz.');
     if (!Number.isInteger(port) || port < 1 || port > 65535) fail(400, 'Der Port ist eine Zahl, meistens 465 oder 587.');
     // Ein gespeichertes Passwort gilt nur für denselben Server und Nutzer, sonst ließe es sich an eine fremde Adresse schicken.
-    const pass = (typeof c.body.pass === 'string' && c.body.pass.slice(0, 300)) || (alt?.host === host && alt.user === user ? alt.pass : '') || fail(400, 'Bitte ausfüllen: Passwort');
+    const neu = typeof c.body.pass === 'string' ? c.body.pass.slice(0, 300) : ''; // Google zeigt App-Passwörter in Vierergruppen, die Leerzeichen gehören nicht dazu
+    const pass = (host === 'smtp.gmail.com' ? neu.replace(/\s/g, '') : neu) || (alt?.host === host && alt.user === user ? alt.pass : '') || fail(400, 'Bitte ausfüllen: Passwort');
     note.speichern({ host, port, user, pass, from }); return {};
   });
   admin('DELETE', '/mail', () => { note.speichern(null); return {}; });
@@ -192,5 +193,5 @@ export function adminRoutes({ on, db, env, dir, secret, note, limit, fail, str, 
     db.setting('sicherung_geladen', tag);
     c.res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': d.length, 'cache-control': 'no-store', 'content-disposition': `attachment; filename="agentur-${heute()}.db"` }); c.res.end(d);
   });
-  return { offen: (c) => { const p = punkte(c); return { gesamt: p.length, fertig: p.filter((x) => x.ok).length }; } };
+  return { offen: (c) => { const p = punkte(c); return { gesamt: p.length, fertig: p.filter((x) => x.ok).length, naechstes: p.find((x) => !x.ok)?.titel || '' }; } };
 }

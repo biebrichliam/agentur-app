@@ -42,7 +42,7 @@ test('Update kommt von selbst: neue Version läuft, Daten und Anmeldung bleiben'
     assert.ok((await a.f('GET', '/customers')).j.some((x) => x.name === 'Mein Kunde')); assert.equal(a.p.exitCode, null, 'das Programm lief die ganze Zeit'); assert.ok(existsSync(join(o.daten, 'sicherungen', `vor-update-${NEU}.db`)));
     assert.ok(Q.abrufe.length >= 2 && Q.abrufe.every((x) => /^(update\.json|agentur-app-[\d.]+\.paket)$/.test(x.f) && !x.h.cookie && !x.h.origin), 'es geht nichts nach draußen');
     await a.zu(); a = start(o, Q, 60000); await a.laeuft(); assert.equal((await a.f('GET', '/admin/status')).j.version, NEU, 'auch nach einem Neustart'); assert.equal((await fetch(a.u + '/')).status, 200);
-    Q.stelle(NEUER, programm(NEUER)); await a.f('POST', '/admin/update', {}); await bis(async () => (await a.f('GET', '/me')).v === NEUER, 'zweites Update'); assert.deepEqual(readdirSync(join(o.ziel, 'versionen')).filter((x) => /^\d/.test(x)).sort(), [NEU, NEUER]);
+    Q.stelle(NEUER, programm(NEUER)); await a.f('POST', '/admin/update', {}); await bis(async () => (await a.f('GET', '/me')).v === NEUER, 'zweites Update'); assert.deepEqual(readdirSync(join(o.ziel, 'versionen')).filter((x) => /^\d/.test(x)).sort((a, b) => a.localeCompare(b, 'de', { numeric: true })), [NEU, NEUER]);
   } finally { await a.zu(); Q.zu(); rmSync(o.wurzel, { recursive: true, force: true }); }
 });
 test('Kaputte Updates: die laufende Version bleibt und die kaputte wird nicht noch einmal versucht', { timeout: 90000 }, async () => {

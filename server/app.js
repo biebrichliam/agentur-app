@@ -407,7 +407,7 @@ export function createApp({ env = {}, dir = env.DATA_DIR || join(ROOT, 'data'), 
   /* Anfragen */
   on('GET', '/inquiries', (c) => {
     const [w, a] = scope(c), site = Number(c.q.get('site')) || 0; if (site) siteOf(c, site);
-    return db.all(`SELECT i.*, s.name site, s.demo demo FROM inquiries i JOIN sites s ON s.id=i.site_id WHERE ${w} AND (?=0 OR s.id=?) ORDER BY i.id DESC LIMIT 500`, ...a, site, site).map(inqView);
+    return db.all(`SELECT i.*, s.name site, s.demo demo FROM inquiries i JOIN sites s ON s.id=i.site_id WHERE ${w} AND (?=0 OR s.id=?) ORDER BY i.created DESC, i.id DESC LIMIT 500`, ...a, site, site).map(inqView);
   });
   on('PATCH', '/inquiries/:id', (c) => {
     const i = childOf(c, 'inquiries', c.p.id), n = { neu: 'Neu', arbeit: 'In Arbeit', erledigt: 'Erledigt' }[c.body.status]; if (!n) fail(400, 'Unbekannter Status.');
@@ -435,7 +435,7 @@ export function createApp({ env = {}, dir = env.DATA_DIR || join(ROOT, 'data'), 
   on('DELETE', '/inquiries/:id', (c) => { const i = childOf(c, 'inquiries', c.p.id); db.run('DELETE FROM inquiries WHERE id=?', i.id); return {}; });
 
   /* Änderungswünsche und Aufgaben */
-  on('GET', '/wishes', (c) => { const [w, a] = scope(c); return db.all(`SELECT x.*, s.name site FROM wishes x JOIN sites s ON s.id=x.site_id WHERE ${w} ORDER BY x.id DESC LIMIT 200`, ...a); });
+  on('GET', '/wishes', (c) => { const [w, a] = scope(c); return db.all(`SELECT x.*, s.name site FROM wishes x JOIN sites s ON s.id=x.site_id WHERE ${w} ORDER BY x.status='erledigt', x.created DESC, x.id DESC LIMIT 200`, ...a); });
   on('POST', '/wishes', (c) => {
     const s = siteOf(c, c.body.site_id), image = str(c.body.image, 100);
     if (image && !db.get('SELECT id FROM uploads WHERE id=? AND customer_id=?', image.replace('/u/', ''), s.customer_id)) fail(400, 'Das Bild wurde nicht gefunden.');
