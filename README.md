@@ -65,7 +65,7 @@ Gezählt werden nur Tagessummen: Besucher, Seiten, Herkunft (nur der Name der We
 
 ## Website eines Kunden verbinden
 
-In der App unter „Websites“ → „Website verbinden“. Der Assistent zeigt den Code und die Schritte für eigenen Code, WordPress und Baukästen.
+Auf der Startseite ganz oben oder im Menü unter „Verbinden“ die Webadresse eingeben. Die App zeigt dann den Code und die Schritte, je nachdem, womit die Website gebaut ist: ein fertiger Auftrag für eine KI, eigener Code, WordPress oder Baukasten. „Jetzt prüfen“ sieht auf der Website nach, ob der Code richtig eingebaut ist.
 Zum Üben gibt es `/uebung`: eine Beispiel-Website, die nur die angemeldete Agentur sieht, solange die Beispieldaten da sind.
 
 Markierungen auf der Website:

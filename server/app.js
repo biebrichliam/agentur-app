@@ -104,7 +104,7 @@ export function createApp({ env = {}, dir = env.DATA_DIR || join(ROOT, 'data'), 
   const visitors = (id, days) => db.get('SELECT COALESCE(SUM(visitors),0) n FROM visits WHERE site_id=? AND day>?', id, minus(today(), days)).n;
   const istUebung = (c, s) => !!s.demo && s.name === 'Beispiel-Bäckerei' && !!c.session?.mfa && c.user.role === 'agency';
   function siteView(c, s, full) {
-    const o = { id: s.id, name: s.name, url: s.url, own: !!s.own, cover: s.cover, demo: !!s.demo, status: status(s, c.who.role === 'agency'), visitors: visitors(s.id, 30), online: online(s), customer_id: s.customer_id,
+    const o = { id: s.id, name: s.name, url: s.url, own: !!s.own, cover: s.cover, demo: !!s.demo, status: status(s, c.who.role === 'agency'), verbunden: !!(s.own || s.last_seen), visitors: visitors(s.id, 30), online: online(s), customer_id: s.customer_id,
       customer: s.customer_id && db.get('SELECT name FROM customers WHERE id=?', s.customer_id)?.name, fresh: db.get("SELECT COUNT(*) n FROM inquiries WHERE site_id=? AND status='neu'", s.id).n };
     if (c.who.role === 'agency' && istUebung(c, s)) o.uebung = '/uebung';
     if (full) {
@@ -322,9 +322,12 @@ export function createApp({ env = {}, dir = env.DATA_DIR || join(ROOT, 'data'), 
   on('GET', '/live', (c) => { const [w, a] = scope(c); return Object.fromEntries(db.all(`SELECT s.* FROM sites s WHERE ${w}`, ...a).map((s) => [s.id, online(s)])); });
   on('POST', '/sites', (c) => {
     agency(c);
-    const cid = Number(c.body.customer_id); if (!db.get('SELECT id FROM customers WHERE id=?', cid)) fail(400, 'Bitte wähle einen Kunden.');
     const url = webUrl(c.body.url); if (!url) fail(400, 'Bitte ausfüllen: Webadresse');
-    const id = db.insert('sites', { customer_id: cid, name: str(c.body.name, 100, 'Name'), url, key: 'w_' + sec.token(12), scan_until: Date.now() + 36e5, created: now() });
+    const da = db.get('SELECT * FROM sites WHERE url=? AND own=0 AND demo=0', url); if (da) return { ...siteView(c, da, true), vorhanden: true };
+    const name = str(c.body.name, 100) || host(url).slice(0, 100); let cid = Number(c.body.customer_id) || 0;
+    if (cid && !db.get('SELECT id FROM customers WHERE id=?', cid)) fail(400, 'Bitte wähle einen Kunden.');
+    if (!cid) { cid = db.insert('customers', { ...custPatch({ name }), created: now() }); log(c, { customer_id: cid, label: 'Kunde angelegt' }); } // Eine Adresse genügt, der Rest kommt später
+    const id = db.insert('sites', { customer_id: cid, name, url, key: 'w_' + sec.token(12), scan_until: Date.now() + 36e5, created: now() });
     log(c, { site_id: id, label: 'Website angelegt' });
     return siteView(c, siteOf(c, id), true);
   });
@@ -338,7 +341,18 @@ export function createApp({ env = {}, dir = env.DATA_DIR || join(ROOT, 'data'), 
     return siteView(c, siteOf(c, s.id), true);
   });
   on('DELETE', '/sites/:id', (c) => { agency(c); const s = siteOf(c, c.p.id); if (s.own) fail(400, 'Deine eigene Website kann nicht gelöscht werden.'); db.run('DELETE FROM sites WHERE id=?', s.id); return {}; });
-  on('GET', '/sites/:id/connection', (c) => { agency(c); const s = siteOf(c, c.p.id); return { connected: !!s.last_seen, last_seen: s.last_seen, fields: JSON.parse(s.fields).length }; });
+  const verbindung = (s) => ({ connected: !!s.last_seen, last_seen: s.last_seen, fields: JSON.parse(s.fields).length, anfragen: db.get('SELECT COUNT(*) n FROM inquiries WHERE site_id=?', s.id).n });
+  on('GET', '/sites/:id/connection', (c) => { agency(c); return verbindung(siteOf(c, c.p.id)); });
+  // Sieht auf der Website nach, ob der Code wirklich eingebaut ist, und sagt sonst genau, woran es liegt.
+  on('POST', '/sites/:id/pruefen', async (c) => {
+    agency(c); const s = siteOf(c, c.p.id); if (s.own || s.demo) fail(400, 'Diese Website wird nicht geprüft.');
+    if (!limit('pr:' + c.user.id, 20, 6e5)) fail(429, 'Bitte warte ein paar Minuten, bevor du wieder prüfst.');
+    db.update('sites', s.id, { scan_until: Date.now() + 15 * 6e4 });
+    if (s.last_seen > Date.now() - 36e5) return { stand: 'verbunden', ...verbindung(s) };
+    const t = await netz.seite(s.url).catch(() => undefined);
+    const stand = t === undefined ? ((await netz.internetDa()) ? 'weg' : 'offline') : t === null ? 'privat' : t.includes(s.key) ? (t.includes(c.base + '/c.js') ? 'da' : 'adresse') : /\/c\.js[^>]*data-key|data-key=["']?w_/.test(t) ? 'anders' : 'fehlt';
+    return { stand, ...verbindung(siteOf(c, s.id)) };
+  });
   on('POST', '/sites/:id/scan', (c) => { agency(c); const s = siteOf(c, c.p.id); db.update('sites', s.id, { scan_until: Date.now() + 15 * 6e4 }); return {}; });
 
   /* Inhalte */
