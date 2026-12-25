@@ -117,11 +117,19 @@ export function createApp({ env = {}, dir = env.DATA_DIR || join(ROOT, 'data'), 
 
   /* ---------- Sitzung ---------- */
   const cookie = (c, v, age) => c.res.appendHeader('set-cookie', `sid=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${c.base.startsWith('https') ? '; Secure' : ''}`);
+  const ZEILE = { geraet: '', created: '' };
+  /** Hält fest, wer sich wann anmeldet. Gleiche Fehlversuche innerhalb einer Stunde zählen in einer Zeile hoch. */
+  const merke = (id, art, text) => {
+    const a = art === 'falsch' && db.get("SELECT id FROM protokoll WHERE user_id=? AND art='falsch' AND text=? AND created>?", id, text, new Date(Date.now() - 36e5).toISOString());
+    if (a) db.run('UPDATE protokoll SET n=n+1, created=? WHERE id=?', now(), a.id); else db.insert('protokoll', { user_id: id, art, text, created: now() });
+  };
   function startSession(c, u, mfa) {
+    const alt = c.session?.mfa && c.session.user_id === u.id ? c.session : ZEILE, geraet = sec.geraetName(c.req.headers['user-agent']);
     if (c.sid) db.run('DELETE FROM sessions WHERE hash=?', sec.sha(c.sid));
     const t = sec.token();
-    db.insert('sessions', { hash: sec.sha(t), user_id: u.id, mfa: mfa ? 1 : 0, expires: Date.now() + (mfa ? SESSION : 15 * 6e4) });
-    if (mfa) db.update('users', u.id, { last_login: now() });
+    db.insert('sessions', { hash: sec.sha(t), user_id: u.id, mfa: mfa ? 1 : 0, expires: Date.now() + (mfa ? SESSION : 15 * 6e4), geraet, created: alt.created || now(), seen: Date.now() });
+    if (mfa) db.update('users', u.id, { last_login: now(), seen: Date.now() });
+    if (mfa && alt === ZEILE) merke(u.id, 'an', `Angemeldet mit ${geraet}`);
     cookie(c, t, mfa ? SESSION / 1000 : 900);
   }
   const bereich = () => db.setting('bereich') || '', ZU = 'Der Kundenbereich ist noch nicht freigegeben. Bitte melde dich bei deiner Agentur.'; // '', 'browser' oder 'app'
@@ -131,6 +139,7 @@ export function createApp({ env = {}, dir = env.DATA_DIR || join(ROOT, 'data'), 
     if (!s) return;
     const u = db.get('SELECT * FROM users WHERE id=?', s.user_id); if (u.locked || (u.role === 'customer' && !bereich())) return;
     c.session = s; c.user = u;
+    if (s.mfa && Date.now() - s.seen > 5e4) { s.seen = Date.now(); db.run('UPDATE sessions SET seen=? WHERE hash=?', s.seen, s.hash); db.run('UPDATE users SET seen=? WHERE id=?', s.seen, u.id); }
     c.viewing = c.user.role === 'agency' && s.view_as;
     c.who = c.viewing ? { role: 'customer', customer_id: s.view_as } : { role: c.user.role, customer_id: c.user.customer_id };
   }
@@ -158,7 +167,9 @@ export function createApp({ env = {}, dir = env.DATA_DIR || join(ROOT, 'data'), 
     // Pro Adresse und Anschluss eng, insgesamt weit: So kann dich niemand mit falschen Passwörtern aussperren.
     if (!limit(`l:${mail}|${c.ip}`, 8, 9e5) || !limit('l:' + mail, 80, 9e5)) fail(429, 'Zu viele Versuche. Bitte warte 15 Minuten.');
     const u = db.get('SELECT * FROM users WHERE email=?', mail);
-    if (!(await sec.checkPw(str(c.body.password, 200), u?.pw))) fail(401, 'E-Mail oder Passwort stimmt nicht.');
+    // Erst nach der Antwort notieren, sonst ließe sich an der Dauer ablesen, ob es einen Zugang gibt.
+    if (!(await sec.checkPw(str(c.body.password, 200), u?.pw))) { if (u) c.res.once('finish', () => merke(u.id, 'falsch', 'Falsches Passwort')); fail(401, 'E-Mail oder Passwort stimmt nicht.'); }
+    if (u.locked) merke(u.id, 'falsch', 'Wollte trotz Sperre hinein');
     if (u.locked) fail(403, 'Dieser Zugang ist gesperrt. Bitte melde dich bei deiner Agentur.');
     if (u.role === 'customer' && !bereich()) fail(403, ZU);
     const needs = u.role === 'agency' || u.totp_on;
@@ -172,8 +183,8 @@ export function createApp({ env = {}, dir = env.DATA_DIR || join(ROOT, 'data'), 
     if (!limit('2:' + u.id, 8, 9e5)) fail(429, 'Zu viele Versuche. Bitte warte 15 Minuten.');
     const code = str(c.body.code, 30), step = sec.checkTotp(sec.unseal(u.totp, secret), code, u.totp_last), rec = JSON.parse(u.recovery), h = sec.sha(code.toLowerCase());
     if (step) db.update('users', u.id, { totp_last: step });
-    else if (rec.includes(h)) db.update('users', u.id, { recovery: JSON.stringify(rec.filter((x) => x !== h)) });
-    else fail(401, 'Der Code stimmt nicht.');
+    else if (rec.includes(h)) { db.update('users', u.id, { recovery: JSON.stringify(rec.filter((x) => x !== h)) }); merke(u.id, 'faktor', 'Ersatzcode benutzt'); }
+    else { merke(u.id, 'falsch', 'Falscher Zwei-Faktor-Code'); fail(401, 'Der Code stimmt nicht.'); }
     startSession(c, u, true);
     return { next: 'app' };
   }, 'half');
@@ -191,7 +202,7 @@ export function createApp({ env = {}, dir = env.DATA_DIR || join(ROOT, 'data'), 
     const step = sec.checkTotp(sec.unseal(c.user.totp, secret), str(c.body.code, 10));
     if (!step) fail(400, 'Der Code stimmt nicht. Hast du auf dem Handy noch einen älteren Eintrag? Lösch ihn und scanne den QR-Code hier neu. Prüfe sonst die Uhrzeit deines Handys.');
     const codes = sec.recoveryCodes();
-    db.update('users', c.user.id, { totp_on: 1, totp_last: step, recovery: JSON.stringify(codes.map(sec.sha)) });
+    db.update('users', c.user.id, { totp_on: 1, totp_last: step, recovery: JSON.stringify(codes.map(sec.sha)) }); merke(c.user.id, 'faktor', 'Zwei-Faktor eingerichtet');
     db.run('DELETE FROM sessions WHERE user_id=?', c.user.id);
     startSession(c, c.user, true);
     return { codes };
@@ -210,7 +221,7 @@ export function createApp({ env = {}, dir = env.DATA_DIR || join(ROOT, 'data'), 
     if (!testLokal || c.user.totp_on) fail(403, 'Zwei-Faktor ist hier Pflicht.');
     startSession(c, c.user, true); return { next: 'app' };
   }, 'half');
-  on('POST', '/logout', (c) => { if (c.sid) db.run('DELETE FROM sessions WHERE hash=?', sec.sha(c.sid)); cookie(c, '', 0); return {}; }, 'public');
+  on('POST', '/logout', (c) => { if (c.session?.mfa) merke(c.user.id, 'ab', 'Abgemeldet'); if (c.sid) db.run('DELETE FROM sessions WHERE hash=?', sec.sha(c.sid)); cookie(c, '', 0); return {}; }, 'public');
   on('POST', '/forgot', async (c) => {
     const basis = mailBasis(c);
     const u = db.get('SELECT * FROM users WHERE email=?', str(c.body.email, 200));
@@ -237,6 +248,8 @@ export function createApp({ env = {}, dir = env.DATA_DIR || join(ROOT, 'data'), 
       return db.get('SELECT * FROM users WHERE id=?', db.insert('users', { email: i.email, name, role: 'customer', customer_id: i.customer_id, pw, created: now() }));
     });
     if (ohne) note.mail(u.email, 'Zwei-Faktor wurde zurückgesetzt', `Hallo,\n\nZwei-Faktor für deinen Zugang bei ${agencyName()} wurde gerade zurückgesetzt. Alle Geräte sind abgemeldet.\n\nWarst du das nicht? Dann ändere sofort das Passwort deines E-Mail-Postfachs und danach dein Passwort in der App.`);
+    merke(u.id, ...(!wer ? ['neu', 'Einladung angenommen'] : i.kind === 'mfa' ? ['faktor', 'Zwei-Faktor zurückgesetzt'] : ['pw', ohne ? 'Passwort und Zwei-Faktor zurückgesetzt' : 'Neues Passwort über einen Link festgelegt']));
+    if (!wer) alertUsers(agenturen(), 'Neuer Zugang', `${u.name} (${db.get('SELECT name FROM customers WHERE id=?', u.customer_id).name}) hat die Einladung angenommen.`, `/app/#admin/zugaenge/${u.id}`, c.base);
     const needs = u.role === 'agency' || u.totp_on;
     startSession(c, u, !needs);
     return { next: !needs ? 'app' : u.totp_on ? '2fa' : '2fa-setup' };
@@ -262,7 +275,7 @@ export function createApp({ env = {}, dir = env.DATA_DIR || join(ROOT, 'data'), 
     if (!limit('p:' + c.user.id, 8, 9e5)) fail(429, 'Zu viele Versuche. Bitte warte 15 Minuten.');
     if (!(await sec.checkPw(str(c.body.old, 200), c.user.pw))) fail(400, 'Das aktuelle Passwort stimmt nicht.');
     db.update('users', c.user.id, { pw: await sec.hashPw(password(c.body.password)) });
-    db.run('DELETE FROM sessions WHERE user_id=?', c.user.id); startSession(c, c.user, true);
+    db.run('DELETE FROM sessions WHERE user_id=?', c.user.id); startSession(c, c.user, true); merke(c.user.id, 'pw', 'Passwort geändert');
     return {};
   });
   on('POST', '/view-as', (c) => {
@@ -500,7 +513,7 @@ export function createApp({ env = {}, dir = env.DATA_DIR || join(ROOT, 'data'), 
   });
   on('POST', '/customers/:id/invite', async (c) => {
     agency(c); const k = cust(c.p.id), to = email(c.body.email, true);
-    if (!bereich()) fail(409, 'Der Kundenbereich ist noch zu. Gib ihn zuerst frei: Admin, Zugänge.');
+    if (!bereich()) fail(409, 'Der Kundenbereich ist noch zu. Gib ihn zuerst frei: Admin, Personen, Kundenbereich.');
     if (db.get('SELECT id FROM users WHERE email=?', to)) fail(409, 'Für diese E-Mail gibt es schon einen Zugang.');
     db.run("DELETE FROM invites WHERE kind='invite' AND customer_id=? AND email=?", k.id, to);
     const link = `${c.base}/app/#link/${invite({ kind: 'invite', email: to, customer_id: k.id, expires: Date.now() + 7 * DAY })}`;
@@ -510,7 +523,7 @@ export function createApp({ env = {}, dir = env.DATA_DIR || join(ROOT, 'data'), 
   // DSGVO: Auskunft und Löschung
   const exportFor = (id) => {
     const k = cust(id), sites = db.all('SELECT * FROM sites WHERE customer_id=?', k.id);
-    return { erstellt: now(), kunde: k, zugaenge: db.all('SELECT name,email,created FROM users WHERE customer_id=?', k.id), websites: sites.map((s) => ({ ...s, fields: JSON.parse(s.fields), draft: s.draft && JSON.parse(s.draft), anfragen: db.all('SELECT * FROM inquiries WHERE site_id=?', s.id).map(inqView), wuensche: db.all('SELECT * FROM wishes WHERE site_id=?', s.id), besuche: db.all('SELECT day,views,visitors FROM visits WHERE site_id=?', s.id), quellen: db.all('SELECT day,art,wert,n FROM quellen WHERE site_id=?', s.id), verlauf: db.all('SELECT author,label,before,after,created FROM history WHERE site_id=?', s.id) })),
+    return { erstellt: now(), kunde: k, zugaenge: db.all('SELECT name,email,created,last_login FROM users WHERE customer_id=?', k.id), geraete: db.all('SELECT u.email,s.geraet,s.created FROM sessions s JOIN users u ON u.id=s.user_id WHERE u.customer_id=? AND s.mfa=1', k.id), anmeldungen: db.all('SELECT u.email,p.text,p.n,p.created FROM protokoll p JOIN users u ON u.id=p.user_id WHERE u.customer_id=? ORDER BY p.created', k.id), websites: sites.map((s) => ({ ...s, fields: JSON.parse(s.fields), draft: s.draft && JSON.parse(s.draft), anfragen: db.all('SELECT * FROM inquiries WHERE site_id=?', s.id).map(inqView), wuensche: db.all('SELECT * FROM wishes WHERE site_id=?', s.id), besuche: db.all('SELECT day,views,visitors FROM visits WHERE site_id=?', s.id), quellen: db.all('SELECT day,art,wert,n FROM quellen WHERE site_id=?', s.id), verlauf: db.all('SELECT author,label,before,after,created FROM history WHERE site_id=?', s.id) })),
       bilder: db.all('SELECT id,mime,data,created FROM uploads WHERE customer_id=?', k.id).map((u) => ({ ...u, data: Buffer.from(u.data).toString('base64') })), verlauf: db.all('SELECT author,label,before,after,created FROM history WHERE customer_id=?', k.id) };
   };
   on('GET', '/export', (c) => {
@@ -544,7 +557,7 @@ export function createApp({ env = {}, dir = env.DATA_DIR || join(ROOT, 'data'), 
     for (const u of users) if (JSON.parse(u.prefs).mails !== false) await note.mail(u.email, title, `${body}\n\nHier ansehen: ${base}${url}`);
   }
 
-  const verwaltung = adminRoutes({ on, db, env, dir, secret, note, limit, fail, str, email, imgUrl, webUrl, invite, agencyName, sicherung, testLokal, update, version: VERSION });
+  const verwaltung = adminRoutes({ on, db, env, dir, secret, note, limit, fail, str, email, imgUrl, webUrl, invite, agencyName, sicherung, testLokal, update, version: VERSION, merke });
 
   /* ---------- Öffentlich: Verbindung der Kunden-Websites ---------- */
   function publicSite(c, key) {
@@ -713,7 +726,7 @@ export function createApp({ env = {}, dir = env.DATA_DIR || join(ROOT, 'data'), 
   }
   function aufraeumen() {
     db.run('DELETE FROM sessions WHERE expires<?', Date.now()); db.run('DELETE FROM invites WHERE expires<?', Date.now());
-    db.run('DELETE FROM outbox WHERE created<?', new Date(Date.now() - 30 * DAY).toISOString());
+    db.run('DELETE FROM outbox WHERE created<?', new Date(Date.now() - 30 * DAY).toISOString()); db.run('DELETE FROM protokoll WHERE created<?', new Date(Date.now() - 90 * DAY).toISOString());
     const n = Number(angaben(db).monate); // Löschfrist aus der Datenschutzerklärung, gilt für Anfragen über die eigene Website
     if (n) db.run('DELETE FROM inquiries WHERE created<? AND site_id IN (SELECT id FROM sites WHERE own=1)', plusMonate(today(), -n));
   }

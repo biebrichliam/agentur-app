@@ -3,6 +3,13 @@ import { promisify } from 'node:util';
 const kdf = promisify(scrypt);
 const N = { N: 32768, r: 8, p: 1, maxmem: 96 * 1024 * 1024 };
 
+/** Aus der Browserkennung wird nur ein lesbarer Name, zum Beispiel „Chrome auf Windows“. Mehr hebt die App nicht auf. */
+export function geraetName(ua) {
+  const s = String(ua || ''), f = (l) => l.find(([r]) => r.test(s))?.[1];
+  const b = f([[/Edg/, 'Edge'], [/OPR|Opera/, 'Opera'], [/SamsungBrowser/, 'Samsung Internet'], [/Firefox|FxiOS/, 'Firefox'], [/Chrome|CriOS/, 'Chrome'], [/Safari/, 'Safari']]) || 'Browser';
+  const o = f([[/iPhone/, 'iPhone'], [/iPad/, 'iPad'], [/Android/, 'Android'], [/Windows/, 'Windows'], [/Mac OS X|Macintosh/, 'Mac'], [/Linux|CrOS/, 'Linux']]);
+  return o ? `${b} auf ${o}` : b === 'Browser' ? 'unbekanntem Gerät' : b;
+}
 export const token = (n = 32) => randomBytes(n).toString('base64url');
 export const sha = (s) => createHash('sha256').update(s).digest('hex');
 export const same = (a, b) => { const x = Buffer.from(sha(String(a))), y = Buffer.from(sha(String(b))); return timingSafeEqual(x, y); };

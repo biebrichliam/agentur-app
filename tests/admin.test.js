@@ -20,7 +20,7 @@ function client(b = () => base) {
     const raw = Buffer.from(await r.arrayBuffer()); let j; try { j = JSON.parse(raw); } catch { j = raw.toString(); } return { s: r.status, j, raw, h: r.headers };
   };
 }
-const ADMIN = [['POST', '/update', {}], ['GET', '/status'], ['PATCH', '/angaben', { name: 'x' }], ['PATCH', '/haken', { geprueft: 1 }], ['PUT', '/werke', { werke: [] }], ['PUT', '/bereich', { bereich: 'app' }], ['PUT', '/mail', {}], ['DELETE', '/mail', {}], ['POST', '/mail/test', {}], ['PATCH', '/users/1', { locked: 1 }], ['POST', '/users/1/logout', {}], ['POST', '/users/1/reset', {}], ['DELETE', '/users/1', {}], ['POST', '/ersatzcodes', { password: PW }], ['POST', '/sicherung', { password: PW }]];
+const ADMIN = [['POST', '/update', {}], ['GET', '/status'], ['GET', '/verlauf'], ['GET', '/users/1'], ['DELETE', '/users/1/geraete/1', {}], ['DELETE', '/invites/1', {}], ['PATCH', '/angaben', { name: 'x' }], ['PATCH', '/haken', { geprueft: 1 }], ['PUT', '/werke', { werke: [] }], ['PUT', '/bereich', { bereich: 'app' }], ['PUT', '/mail', {}], ['DELETE', '/mail', {}], ['POST', '/mail/test', {}], ['PATCH', '/users/1', { locked: 1 }], ['POST', '/users/1/logout', {}], ['POST', '/users/1/reset', {}], ['DELETE', '/users/1', {}], ['POST', '/ersatzcodes', { password: PW }], ['POST', '/sicherung', { password: PW }]];
 before(async () => {
   [app, base] = await start(dir); ag = client(); ku = client();
   await ag('POST', '/api/setup', { code: 'c', email: 'chef@example.com', name: 'Chef', password: PW, agency: 'Studio' });

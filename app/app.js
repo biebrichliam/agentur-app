@@ -14,12 +14,12 @@ const plural = (n, a, b) => `${num(n)} ${n === 1 ? a : b}`;
 
 let me = {}, over = null, filter = 'alle', draft = {}, timer = 0;
 // Neue Version auf dem Server: Die Seite lädt sich neu, sobald dabei keine Eingabe verloren geht.
-let version = '', wechsel = false, tippt = false;
+let version = '', kontakt = 0, wechsel = false, tippt = false;
 const frei = () => wechsel && !dlg.open && !tippt && !timer && !entwurf.size;
 const demoApi = window.__VORSCHAU;
 async function api(method, path, body) {
   if (demoApi) return demoApi(method, path, body);
-  let r; try { r = await fetch('/api' + path, { method, body: body instanceof Blob ? body : body && JSON.stringify(body) }); } catch { throw new Error('Keine Verbindung. Prüfe dein Internet.'); }
+  kontakt = Date.now(); let r; try { r = await fetch('/api' + path, { method, body: body instanceof Blob ? body : body && JSON.stringify(body) }); } catch { throw new Error('Keine Verbindung. Prüfe dein Internet.'); }
   const j = await r.json().catch(() => ({})), neu = r.headers.get('x-version'); if (neu) { version ||= neu; wechsel = neu !== version; }
   if (r.status === 401 && me.state === 'app') { me = {}; boot(); } // 401 heißt hier immer: nicht mehr angemeldet
   if (!r.ok) throw new Error(j.error || 'Das hat nicht geklappt.');
@@ -146,7 +146,7 @@ V.start = async () => {
   return html`${o.customers ? buehne() : ''}
   <div class="kopf"><div><h1 tabindex="-1">${L.n ? `${plural(L.n, 'Sache braucht', 'Sachen brauchen')} dich` : 'Alles erledigt'}</h1><p>${new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</p></div><button class="btn haupt kurzer" data-act="newTask">${ic('plus')}<span>Aufgabe</span></button></div>
   ${!o.customers && html`<div class="glas pad stapel" style="margin-bottom:20px"><h2>So fängst du an</h2><p>Lege deinen ersten Kunden an und verbinde danach seine Website. Oder lade Beispieldaten, um dich umzusehen.</p><div class="reihe"><button class="btn haupt" data-act="newCustomer">Kunde anlegen</button><button class="btn" data-act="demo" data-on="1">Beispieldaten laden</button></div></div>`}
-  <div class="zwei"><section class="ruhig" id="heute">${L.h}</section><div class="stapel"><section class="ruhig"><div class="titel"><h2>Websites</h2><a href="#websites">Alle ansehen</a></div><ul class="postenliste">${o.sites.slice(0, 6).map(siteZeile)}</ul></section>${o.start && o.start.fertig < o.start.gesamt && html`<a class="ruhig pad startkarte" href="#admin"><div><h2>Startklar machen</h2><p class="klein">${o.start.fertig} von ${o.start.gesamt} Punkten erledigt</p></div>${ic('pfeil')}<div class="balken" aria-hidden="true">${Array.from({ length: o.start.gesamt }, (_, i) => html`<i class="${i < o.start.fertig ? 'an' : ''}"></i>`)}</div></a>`}</div></div>`;
+  <div class="zwei"><section class="ruhig" id="heute">${L.h}</section><div class="stapel"><section class="ruhig"><div class="titel"><h2>Websites</h2><a href="#websites">Alle ansehen</a></div><ul class="postenliste">${o.sites.slice(0, 6).map(siteZeile)}</ul></section>${o.start && o.start.fertig < o.start.gesamt && html`<a class="ruhig pad startkarte" href="#admin/startklar"><div><h2>Startklar machen</h2><p class="klein">${o.start.fertig} von ${o.start.gesamt} Punkten erledigt</p></div>${ic('pfeil')}<div class="balken" aria-hidden="true">${Array.from({ length: o.start.gesamt }, (_, i) => html`<i class="${i < o.start.fertig ? 'an' : ''}"></i>`)}</div></a>`}</div></div>`;
 };
 V.websites = async ([id, tab = 'inhalte']) => {
   if (!id) return html`${head('Websites', plural(over.sites.length, 'Website', 'Websites'), html`<button class="btn haupt" data-act="connect">${ic('plus')}Website verbinden</button>`)}<div class="karten">${over.sites.map(siteCard)}</div>`;
@@ -303,7 +303,7 @@ const confirmBox = (t, p, ok, fn) => { ask('c', html`<form data-form="confirmed"
 let confirmed, wishes = [];
 let hits = [], sel = 0, sTimer;
 function drawHits() { $('#treffer').innerHTML = html`${hits.length ? hits.map((h, i) => html`<a role="option" id="t${i}" href="#${h.go}" aria-selected="${String(i === sel)}"><span><b>${h.title}</b>${h.sub && html`<span class="kurz">${h.sub}</span>`}</span><small>${h.kind}</small></a>`) : html`<p class="leer">Nichts gefunden.</p>`}`; $('#such').setAttribute('aria-activedescendant', hits.length ? 't' + sel : ''); $('#treffer [aria-selected=true]')?.scrollIntoView({ block: 'nearest' }); }
-const pages = (q) => NAV[me.role].filter((n) => n[2].toLowerCase().includes(q.toLowerCase())).map((n) => ({ kind: 'Bereich', title: n[2], go: n[0] })).concat(me.role === 'agency' && q ? [['Änderungswünsche', 'wuensche'], ['Preise', 'admin/angaben'], ['Impressum und Datenschutz', 'admin/angaben'], ['Eigene Arbeiten auf der Website', 'admin/arbeiten'], ['Kontakt auf der Website', 'admin/kontakt'], ['WhatsApp, Instagram und TikTok', 'admin/kontakt'], ['Zugänge', 'admin/zugaenge'], ['Kundenbereich freigeben', 'admin/zugaenge'], ['E-Mail-Versand', 'admin/email'], ['Sicherung', 'admin/sicherung']].filter(([t]) => t.toLowerCase().includes(q.toLowerCase())).map(([title, go]) => ({ kind: 'Admin', title, go })) : []);
+const pages = (q) => NAV[me.role].filter((n) => n[2].toLowerCase().includes(q.toLowerCase())).map((n) => ({ kind: 'Bereich', title: n[2], go: n[0] })).concat(me.role === 'agency' && q ? [['Änderungswünsche', 'wuensche'], ['Preise', 'admin/angaben'], ['Impressum und Datenschutz', 'admin/angaben'], ['Eigene Arbeiten auf der Website', 'admin/arbeiten'], ['Kontakt auf der Website', 'admin/kontakt'], ['WhatsApp, Instagram und TikTok', 'admin/kontakt'], ['Zugänge und Personen', 'admin/zugaenge'], ['Wer hat sich angemeldet?', 'admin/verlauf'], ['Startklar machen', 'admin/startklar'], ['Kundenbereich freigeben', 'admin/bereich'], ['E-Mail-Versand', 'admin/email'], ['Sicherung', 'admin/sicherung']].filter(([t]) => t.toLowerCase().includes(q.toLowerCase())).map(([title, go]) => ({ kind: 'Admin', title, go })) : []);
 function search() {
   if (me.state !== 'app') return; ask('s', html`<div class="in"><h2 class="sr">Schnellsuche</h2><input id="such" role="combobox" aria-expanded="true" aria-controls="treffer" aria-label="Suchen" placeholder="Website, Kunde oder Anfrage suchen" autocomplete="off"><div id="treffer" role="listbox" aria-label="Treffer"></div></div>`); hits = pages(''); sel = 0; drawHits();
 }
@@ -461,7 +461,7 @@ matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => me.
 // Live-Zahl alle 15 Sekunden, nur solange die App sichtbar ist.
 setInterval(async () => {
   if (frei()) return location.reload();
-  if (document.hidden || me.state !== 'app' || !$('[data-live]')) return;
+  if (document.hidden || me.state !== 'app' || (!$('[data-live]') && Date.now() - kontakt < 45e3)) return; // sonst reicht ein kurzes Lebenszeichen: Es zeigt, wer online ist, und meldet Gesperrte ab
   const l = await api('GET', '/live').catch(() => null); if (!l) return;
   document.querySelectorAll('[data-live]').forEach((e) => { const n = num(e.dataset.live === 'alle' ? Object.values(l).reduce((a, b) => a + b, 0) : l[e.dataset.live]); if (e.textContent !== n) e.textContent = n; });
 }, 15000);

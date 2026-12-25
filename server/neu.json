@@ -1,1 +1,1 @@
-{ "version": "1.6.2", "punkte": ["Dein Name steht jetzt oben links. Ändern kannst du ihn unter Einstellungen.", "Handy weg? Zwei-Faktor lässt sich per E-Mail zurücksetzen, zusammen mit dem Passwort oder allein.", "Auch deine Kunden können Zwei-Faktor einschalten."] }
+{ "version": "1.7.0", "punkte": ["Neuer Admin-Bereich, nur für dich: Du siehst, wer einen Zugang hat, wer gerade online ist und mit welchem Gerät.", "Mit einem Schalter sperrst du jemanden aus und lässt ihn wieder hinein.", "Im Verlauf steht jede Anmeldung und jeder falsche Versuch."] }

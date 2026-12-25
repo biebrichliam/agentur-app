@@ -5,10 +5,10 @@ OutFile "${OUT}"
 InstallDir "$LOCALAPPDATA\Programs\AgenturApp"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
-VIProductVersion "1.6.2.0"
+VIProductVersion "1.7.0.0"
 VIAddVersionKey /LANG=1031 "ProductName" "Agentur-App"
 VIAddVersionKey /LANG=1031 "FileDescription" "Installation der Agentur-App"
-VIAddVersionKey /LANG=1031 "FileVersion" "1.6.2"
+VIAddVersionKey /LANG=1031 "FileVersion" "1.7.0"
 VIAddVersionKey /LANG=1031 "LegalCopyright" ""
 !define MUI_ICON "${SRC}\app.ico"
 !define MUI_UNICON "${SRC}\app.ico"
@@ -35,7 +35,7 @@ Section
   WriteUninstaller "$INSTDIR\Deinstallieren.exe"
   WriteRegStr HKCU "${UN}" "DisplayName" "Agentur-App"
   WriteRegStr HKCU "${UN}" "DisplayIcon" "$INSTDIR\app.ico"
-  WriteRegStr HKCU "${UN}" "DisplayVersion" "1.6.2"
+  WriteRegStr HKCU "${UN}" "DisplayVersion" "1.7.0"
   WriteRegStr HKCU "${UN}" "UninstallString" '"$INSTDIR\Deinstallieren.exe"'
 SectionEnd
 Section "Uninstall"

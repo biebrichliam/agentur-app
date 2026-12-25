@@ -75,7 +75,7 @@ export function schluesselUebernehmen(db, secret) {
   });
 }
 
-export function adminRoutes({ on, db, env, dir, secret, note, limit, fail, str, email, imgUrl, webUrl, invite, agencyName, sicherung, testLokal, update, version }) {
+export function adminRoutes({ on, db, env, dir, secret, note, limit, fail, str, email, imgUrl, webUrl, invite, agencyName, sicherung, testLokal, update, version, merke }) {
   const admin = (m, p, fn) => on(m, '/admin' + p, fn, 'admin');
   const pruefePasswort = async (c) => {
     if (!limit('p:' + c.user.id, 8, 9e5)) fail(429, 'Zu viele Versuche. Bitte warte 15 Minuten.');
@@ -95,10 +95,12 @@ export function adminRoutes({ on, db, env, dir, secret, note, limit, fail, str, 
       { k: 'demo', ok: !demo, titel: 'Beispieldaten entfernen', text: demo ? 'Die Beispielkunden sind noch da' : 'Entfernt', act: demo ? 'demoWeg' : '' },
       { k: 'projekte', ok: n > 0, titel: 'Echte Arbeiten zeigen', text: n ? `${n} ${n === 1 ? 'Projekt' : 'Projekte'} auf der Website` : 'Auf der Website stehen noch die Beispiel-Entwürfe', go: 'admin/arbeiten' },
       { k: 'geprueft', ok: !!h.geprueft, titel: 'Rechtstexte prüfen lassen', text: 'Impressum, Datenschutz und der Vertrag zur Auftragsverarbeitung', selbst: true },
-      { k: 'bereich', ok: !!db.setting('bereich'), titel: 'Kundenbereich freigeben', text: { browser: 'Offen im Browser', app: 'Offen im Browser und als App' }[db.setting('bereich')] || 'Noch zu. Kunden sehen keine Anmeldung und keine App', go: 'admin/zugaenge' },
+      { k: 'bereich', ok: !!db.setting('bereich'), titel: 'Kundenbereich freigeben', text: { browser: 'Offen im Browser', app: 'Offen im Browser und als App' }[db.setting('bereich')] || 'Noch zu. Kunden sehen keine Anmeldung und keine App', go: 'admin/bereich' },
       { k: 'online', ok: /^https:/.test(env.PUBLIC_URL || ''), titel: 'Online stellen', text: /^https:/.test(env.PUBLIC_URL || '') ? env.PUBLIC_URL : 'Läuft bisher nur auf diesem Computer. Kunden kommen erst danach dran' },
     ];
   };
+  const DA = 15e4; // wer sich in den letzten zweieinhalb Minuten gemeldet hat, gilt als online
+  const verlauf = (id, n) => db.all(`SELECT p.id,p.user_id,p.art,p.text,p.n,p.created,u.name,u.role,k.name kunde FROM protokoll p JOIN users u ON u.id=p.user_id LEFT JOIN customers k ON k.id=u.customer_id ${id ? 'WHERE p.user_id=?' : ''} ORDER BY p.created DESC, p.id DESC LIMIT ?`, ...(id ? [id] : []), n);
   const nutzer = (id) => db.get('SELECT * FROM users WHERE id=?', Number(id)) || fail(404, 'Nicht gefunden.');
   const fremder = (c, id) => { const u = nutzer(id); if (u.role === 'agency') fail(400, 'Das geht nur bei Kundenzugängen.'); return u; };
 
@@ -106,8 +108,9 @@ export function adminRoutes({ on, db, env, dir, secret, note, limit, fail, str, 
     punkte: punkte(c), angaben: angaben(db), werke: werke(), name: db.setting('agency_name') || env.AGENCY_NAME || '', mail: note.zustand(), bereich: db.setting('bereich') || '', demo: !!db.get('SELECT id FROM customers WHERE demo=1'),
     post: db.all('SELECT id,recipient,subject,status,error,created FROM outbox ORDER BY id DESC LIMIT 20'),
     sicherungen: sicherung.liste(), geladen: db.setting('sicherung_geladen') || '', lokal: testLokal, version, neu: NEU.version === version ? NEU.punkte : [], update: update?.status() || null,
-    zugaenge: db.all('SELECT u.id,u.name,u.email,u.role,u.totp_on,u.locked,u.last_login,u.customer_id,k.name kunde,(SELECT COUNT(*) FROM sessions x WHERE x.user_id=u.id AND x.mfa=1 AND x.expires>?) geraete FROM users u LEFT JOIN customers k ON k.id=u.customer_id ORDER BY u.role, k.name, u.name', Date.now()).map((u) => ({ ...u, ich: u.id === c.user.id })),
-    einladungen: db.all("SELECT i.email,i.expires,i.customer_id,k.name kunde FROM invites i JOIN customers k ON k.id=i.customer_id WHERE i.kind='invite' AND i.expires>? ORDER BY i.expires", Date.now()),
+    zugaenge: db.all('SELECT u.id,u.name,u.email,u.role,u.totp_on,u.locked,u.last_login,u.created,u.seen,u.customer_id,k.name kunde,(SELECT COUNT(*) FROM sessions x WHERE x.user_id=u.id AND x.mfa=1 AND x.expires>?) geraete,(SELECT COUNT(*) FROM sessions x WHERE x.user_id=u.id AND x.mfa=1 AND x.expires>? AND x.seen>?) da FROM users u LEFT JOIN customers k ON k.id=u.customer_id ORDER BY u.role, k.name, u.name', Date.now(), Date.now(), Date.now() - DA).map(({ da, seen, ...u }) => ({ ...u, online: !!da && (u.role === 'agency' || !!db.setting('bereich')), zuletzt: seen ? new Date(seen).toISOString() : u.last_login, ich: u.id === c.user.id })),
+    verlauf: verlauf('', 6), falsch: db.get("SELECT COALESCE(SUM(n),0) n FROM protokoll WHERE art='falsch' AND created>?", new Date(Date.now() - 7 * DAY).toISOString()).n, stoerungen: db.all('SELECT name FROM sites WHERE own=0 AND demo=0 AND check_ok=0').map((s) => s.name),
+    einladungen: db.all("SELECT i.rowid id,i.email,i.expires,i.customer_id,k.name kunde FROM invites i JOIN customers k ON k.id=i.customer_id WHERE i.kind='invite' AND i.expires>? ORDER BY i.expires", Date.now()),
   }));
   admin('PATCH', '/angaben', (c) => {
     const a = angaben(db);
@@ -154,18 +157,29 @@ export function adminRoutes({ on, db, env, dir, secret, note, limit, fail, str, 
   });
 
   /* Zugänge */
+  admin('GET', '/verlauf', () => verlauf('', 200));
+  admin('GET', '/users/:id', (c) => {
+    const u = nutzer(c.p.id);
+    return { geraete: db.all('SELECT rowid id,hash,geraet,created,seen FROM sessions WHERE user_id=? AND mfa=1 AND expires>? ORDER BY seen DESC', u.id, Date.now()).map(({ hash, seen, ...s }) => ({ ...s, geraet: s.geraet || 'Gerät von vor dem letzten Update', online: seen > Date.now() - DA, zuletzt: seen ? new Date(seen).toISOString() : '', hier: hash === c.session.hash })), verlauf: verlauf(u.id, 30) };
+  });
+  admin('DELETE', '/users/:id/geraete/:g', (c) => {
+    const u = nutzer(c.p.id), s = db.get('SELECT hash,geraet FROM sessions WHERE rowid=? AND user_id=?', Number(c.p.g), u.id); if (!s) return {}; // war schon abgemeldet
+    if (s.hash === c.session.hash) fail(400, 'Das ist dieses Gerät. Melde dich dafür in den Einstellungen ab.');
+    db.run('DELETE FROM sessions WHERE hash=?', s.hash); merke(u.id, 'raus', `Von dir abgemeldet: ${s.geraet || 'ein Gerät'}`); return {};
+  });
+  admin('DELETE', '/invites/:id', (c) => { db.run("DELETE FROM invites WHERE rowid=? AND kind='invite'", Number(c.p.id)); return {}; });
   admin('PATCH', '/users/:id', (c) => {
     const u = fremder(c, c.p.id), zu = c.body.locked ? 1 : 0;
-    db.tx(() => { db.update('users', u.id, { locked: zu }); if (zu) { db.run('DELETE FROM sessions WHERE user_id=?', u.id); db.run('DELETE FROM push WHERE user_id=?', u.id); } }); return {};
+    db.tx(() => { db.update('users', u.id, { locked: zu }); if (zu) { db.run('DELETE FROM sessions WHERE user_id=?', u.id); db.run('DELETE FROM push WHERE user_id=?', u.id); } if (zu !== u.locked) merke(u.id, 'raus', zu ? 'Von dir gesperrt' : 'Von dir wieder hineingelassen'); }); return {};
   });
-  admin('POST', '/users/:id/logout', (c) => { const u = nutzer(c.p.id); db.run('DELETE FROM sessions WHERE user_id=? AND hash<>?', u.id, c.session.hash); return {}; });
+  admin('POST', '/users/:id/logout', (c) => { const u = nutzer(c.p.id), n = db.run('DELETE FROM sessions WHERE user_id=? AND hash<>?', u.id, c.session.hash).changes; if (n) merke(u.id, 'raus', u.id === c.user.id ? 'Alle anderen Geräte abgemeldet' : 'Von dir auf allen Geräten abgemeldet'); return {}; });
   admin('POST', '/users/:id/reset', async (c) => {
     const u = fremder(c, c.p.id); if (u.locked) fail(400, 'Dieser Zugang ist gesperrt. Entsperre ihn zuerst.');
     db.run("DELETE FROM invites WHERE kind='reset' AND user_id=?", u.id);
     const link = `${c.base}/app/#link/${invite({ kind: 'reset', email: u.email, user_id: u.id, expires: Date.now() + DAY })}`;
     return { link, mailed: await note.mail(u.email, 'Neues Passwort festlegen', `Hallo,\n\n${agencyName()} hat dir einen Link geschickt, mit dem du ein neues Passwort festlegst (24 Stunden gültig):\n${link}`) };
   });
-  admin('DELETE', '/users/:id', (c) => { const u = fremder(c, c.p.id); db.run('DELETE FROM users WHERE id=?', u.id); return {}; });
+  admin('DELETE', '/users/:id', (c) => { const u = fremder(c, c.p.id); db.run('DELETE FROM users WHERE id=?', u.id); merke(c.user.id, 'raus', 'Einen Kundenzugang gelöscht'); return {}; });
   admin('POST', '/ersatzcodes', async (c) => {
     await pruefePasswort(c); if (!c.user.totp_on) fail(400, 'Richte zuerst Zwei-Faktor ein.');
     const codes = sec.recoveryCodes(); db.update('users', c.user.id, { recovery: JSON.stringify(codes.map(sec.sha)) }); return { codes };

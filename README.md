@@ -32,8 +32,8 @@ Push und Installation brauchen HTTPS. Sichere `DATA_DIR` regelmäßig. Ob der Se
 
 ## Admin-Bereich
 
-Es gibt eine Anmeldeseite für alle. Wer die Einrichtung gemacht hat, ist die Agentur und bekommt den Bereich „Admin“: Checkliste bis zum Start, Preise und Impressum,
-Kontaktwege, eigene Projekte für die Website, Zugänge (Freigabe, sperren, abmelden, Passwort-Link, löschen), E-Mail-Versand und Sicherung. Für alle anderen antwortet der Server auf `/api/admin/*` und `/app/admin.js` mit 404.
+Es gibt eine Anmeldeseite für alle. Wer die Einrichtung gemacht hat, ist die Agentur und bekommt den Bereich „Admin“: Übersicht (wer ist online, was ist zuletzt passiert, läuft alles),
+Personen (Zugänge mit Geräten, sperren, abmelden, Passwort-Link, löschen, Verlauf, Freigabe des Kundenbereichs), Website (Preise, Impressum, Kontaktwege, eigene Projekte) und Technik (E-Mail-Versand, Sicherung, Updates). Für alle anderen antwortet der Server auf `/api/admin/*` und `/app/admin.js` mit 404.
 
 **Sicherung:** Täglich entsteht eine Kopie in `DATA_DIR/sicherungen`, sie bleibt sieben Tage. Zum Einspielen eine Sicherung als `einspielen.db` in `DATA_DIR` legen und neu starten.
 Die heruntergeladene Datei enthält auch den Schlüssel für Zwei-Faktor und passt deshalb auf jeden Server. Also sicher aufbewahren.
@@ -51,7 +51,7 @@ Neue Version bauen: Versionsnummer in `package.json`, `windows/installer.nsi` un
 
 **Kontakt:** WhatsApp, Telefon, E-Mail, Instagram, TikTok, Telegram, Facebook und YouTube trägst du unter Admin, Kontakt ein. Sie erscheinen im Menü mit den drei Strichen und im Kontaktbereich. Leere Felder sieht kein Besucher. Es sind einfache Links, die Anbieter bekommen erst nach einem Klick Daten.
 
-**Kundenbereich:** Er ist zu, bis du ihn unter Admin, Zugänge freigibst: nur im Browser oder zusätzlich als App. Solange er zu ist, zeigt die Website keine Anmeldung, die App lässt sich nicht holen, und der Server lehnt Anmeldungen, Einladungen und Passwort-Links von Kunden ab. Schließt du ihn wieder, sind angemeldete Kunden sofort draußen.
+**Kundenbereich:** Er ist zu, bis du ihn unter Admin, Personen, Kundenbereich freigibst: nur im Browser oder zusätzlich als App. Solange er zu ist, zeigt die Website keine Anmeldung, die App lässt sich nicht holen, und der Server lehnt Anmeldungen, Einladungen und Passwort-Links von Kunden ab. Schließt du ihn wieder, sind angemeldete Kunden sofort draußen.
 
 ## Was von selbst läuft
 
@@ -59,6 +59,7 @@ Neue Version bauen: Versionsnummer in `package.json`, `windows/installer.nsi` un
 - Einmal am Tag: Zertifikate der Kunden-Websites, Kopie der Datenbank
 - In der ersten Woche des Monats: Monatsberichte an Kunden, bei denen das eingeschaltet ist (braucht `PUBLIC_URL` mit HTTPS und E-Mail-Versand)
 - Anfragen über die eigene Website werden nach der Frist gelöscht, die im Admin-Bereich unter „Angaben“ steht. Ohne Frist wird nichts gelöscht
+- Der Verlauf der Anmeldungen wird nach 90 Tagen gelöscht. Gespeichert werden Zeitpunkt, Browser und Art des Geräts, keine IP-Adressen
 
 Gezählt werden nur Tagessummen: Besucher, Seiten, Herkunft (nur der Name der Website) und Handy oder Computer.
 

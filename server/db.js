@@ -14,11 +14,16 @@ CREATE TABLE IF NOT EXISTS users(
   role TEXT NOT NULL CHECK(role IN ('agency','customer')),
   customer_id INTEGER REFERENCES customers(id) ON DELETE CASCADE,
   pw TEXT NOT NULL, totp TEXT, totp_on INTEGER DEFAULT 0, totp_last INTEGER DEFAULT 0, recovery TEXT DEFAULT '[]',
-  prefs TEXT DEFAULT '{}', created TEXT NOT NULL, locked INTEGER DEFAULT 0, last_login TEXT DEFAULT '',
+  prefs TEXT DEFAULT '{}', created TEXT NOT NULL, locked INTEGER DEFAULT 0, last_login TEXT DEFAULT '', seen INTEGER DEFAULT 0,
   CHECK(role='agency' OR customer_id IS NOT NULL));
 CREATE TABLE IF NOT EXISTS sessions(
   hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  mfa INTEGER DEFAULT 0, view_as INTEGER REFERENCES customers(id) ON DELETE SET NULL, expires INTEGER NOT NULL);
+  mfa INTEGER DEFAULT 0, view_as INTEGER REFERENCES customers(id) ON DELETE SET NULL, expires INTEGER NOT NULL,
+  geraet TEXT DEFAULT '', created TEXT DEFAULT '', seen INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS protokoll( -- Anmeldungen und Änderungen an Zugängen, verschwindet mit dem Zugang
+  id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  art TEXT NOT NULL, text TEXT NOT NULL, n INTEGER DEFAULT 1, created TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS protokoll_zeit ON protokoll(created);
 CREATE TABLE IF NOT EXISTS invites(
   hash TEXT PRIMARY KEY, kind TEXT NOT NULL, email TEXT NOT NULL,
   customer_id INTEGER REFERENCES customers(id) ON DELETE CASCADE,
@@ -86,7 +91,7 @@ export function openDb(dir) {
   const raw = new DatabaseSync(dir === ':memory:' ? dir : join(dir, 'agentur.db'));
   raw.exec(SCHEMA);
   // Ältere Datenbanken bekommen neue Spalten nachgetragen.
-  for (const [tab, spalte, typ] of [['users', 'locked', 'INTEGER DEFAULT 0'], ['users', 'last_login', "TEXT DEFAULT ''"], ['tasks', 'wieder', "TEXT DEFAULT ''"], ['customers', 'bericht', "TEXT DEFAULT ''"], ['sites', 'cert_until', 'INTEGER'], ['sites', 'cert_knapp', 'INTEGER DEFAULT 0']])
+  for (const [tab, spalte, typ] of [['users', 'locked', 'INTEGER DEFAULT 0'], ['users', 'last_login', "TEXT DEFAULT ''"], ['users', 'seen', 'INTEGER DEFAULT 0'], ['sessions', 'geraet', "TEXT DEFAULT ''"], ['sessions', 'created', "TEXT DEFAULT ''"], ['sessions', 'seen', 'INTEGER DEFAULT 0'], ['tasks', 'wieder', "TEXT DEFAULT ''"], ['customers', 'bericht', "TEXT DEFAULT ''"], ['sites', 'cert_until', 'INTEGER'], ['sites', 'cert_knapp', 'INTEGER DEFAULT 0']])
     if (!raw.prepare(`PRAGMA table_info(${tab})`).all().some((x) => x.name === spalte)) raw.exec(`ALTER TABLE ${tab} ADD COLUMN ${spalte} ${typ}`);
   const cache = new Map();
   const st = (sql) => cache.get(sql) ?? (cache.set(sql, raw.prepare(sql)), cache.get(sql));
