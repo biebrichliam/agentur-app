@@ -1,1 +1,1 @@
-{ "version": "1.6.0", "punkte": ["Neue Versionen kommen jetzt von selbst, ohne Installer.", "Vor jedem Update wird eine Kopie deiner Daten angelegt.", "Unter Admin, Updates siehst du deine Version und was neu ist."] }
+{ "version": "1.6.1", "punkte": ["Zwei-Faktor: Der Eintrag auf deinem Handy bleibt gültig, auch wenn du die Einrichtung erst später abschließt.", "Stimmt ein Code nicht, sagt dir die App jetzt genauer, was du tun kannst."] }

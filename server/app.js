@@ -175,8 +175,9 @@ export function createApp({ env = {}, dir = env.DATA_DIR || join(ROOT, 'data'), 
   }, 'half');
   on('POST', '/2fa/start', async (c) => {
     if (c.user.totp_on) fail(409, 'Zwei-Faktor ist schon aktiv.');
-    const s = sec.newTotp();
-    db.update('users', c.user.id, { totp: sec.seal(s, secret) });
+    // Ein angefangener Schlüssel bleibt gültig, bis er bestätigt ist. Sonst passt der Eintrag auf dem Handy nach dem nächsten Öffnen der Seite nicht mehr.
+    let s = ''; try { s = c.user.totp ? sec.unseal(c.user.totp, secret) : ''; } catch {}
+    if (!s) { s = sec.newTotp(); db.update('users', c.user.id, { totp: sec.seal(s, secret) }); }
     const uri = `otpauth://totp/${encodeURIComponent(agencyName() + ':' + c.user.email)}?secret=${s}&issuer=${encodeURIComponent(agencyName())}`;
     return { secret: s, qr: 'data:image/svg+xml;base64,' + Buffer.from(await QRCode.toString(uri, { type: 'svg', margin: 1 })).toString('base64') };
   }, 'half');
@@ -184,7 +185,7 @@ export function createApp({ env = {}, dir = env.DATA_DIR || join(ROOT, 'data'), 
     if (c.user.totp_on || !c.user.totp) fail(409, 'Bitte starte die Einrichtung neu.');
     if (!limit('2:' + c.user.id, 8, 9e5)) fail(429, 'Zu viele Versuche. Bitte warte 15 Minuten.');
     const step = sec.checkTotp(sec.unseal(c.user.totp, secret), str(c.body.code, 10));
-    if (!step) fail(400, 'Der Code stimmt nicht. Prüfe, ob die Uhrzeit deines Handys stimmt.');
+    if (!step) fail(400, 'Der Code stimmt nicht. Hast du auf dem Handy noch einen älteren Eintrag? Lösch ihn und scanne den QR-Code hier neu. Prüfe sonst die Uhrzeit deines Handys.');
     const codes = sec.recoveryCodes();
     db.update('users', c.user.id, { totp_on: 1, totp_last: step, recovery: JSON.stringify(codes.map(sec.sha)) });
     db.run('DELETE FROM sessions WHERE user_id=?', c.user.id);
